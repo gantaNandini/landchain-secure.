@@ -2,6 +2,8 @@ services:
   - type: web
     name: landchain-secure
     runtime: node
+    plan: free
+    region: singapore
     healthCheckPath: /api/health
     buildCommand: echo "no build step"
     startCommand: node server.js
@@ -9,7 +11,9 @@ services:
       - key: NODE_ENV
         value: production
       - key: DATA_DIR
-        value: /var/data
+        value: /tmp/landchain-demo
+      - key: TEMPORARY_DEMO
+        value: "yes"
       - key: INSPECTOR_CODE
         generateValue: true
       - key: STORAGE_KEY
@@ -18,7 +22,3 @@ services:
         generateValue: true
       - key: NODE_VERSION
         value: "24"
-    disk:
-      name: landchain-data
-      mountPath: /var/data
-      sizeGB: 1

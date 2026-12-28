@@ -659,6 +659,12 @@ async function start(){
     const m=await cl.getMeta();
     U.inspectorExists=!!m.inspectorExists;
     U.requiresTicket=m.requiresTicket;
+    if(m.temporaryDemo){
+      const notice=document.createElement('div');
+      notice.className='demoNotice';
+      notice.textContent='Temporary demo · Use fictional data only. Accounts and records can disappear when the server sleeps or redeploys.';
+      document.body.prepend(notice);
+    }
     const active=sessionStorage.getItem('activeAccount');
     if(active){
       const me=await cl.api('GET','/api/me').catch(()=>null);

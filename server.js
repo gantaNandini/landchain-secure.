@@ -2,6 +2,8 @@
 const crypto = require('crypto'), fs = require('fs'), path = require('path');
 const ch = require('./lib/chain'), au = require('./lib/auth');
 const PORT = process.env.PORT || 3000, DATA = process.env.DATA_DIR || path.join(__dirname, 'data'), PROD = process.env.NODE_ENV === 'production';
+const temporaryDemo = PROD && process.env.TEMPORARY_DEMO === 'yes';
+if (temporaryDemo && DATA !== '/tmp/landchain-demo') throw Error('Demo requires isolated temporary storage');
 if (PROD && !process.env.STORAGE_KEY) throw Error('Set STORAGE_KEY');
 const storage=require('./lib/storage')(process.env.STORAGE_KEY);
 process.umask(0o077);
@@ -75,7 +77,7 @@ function inspectorOnly(req, res) { if (!authed(req, res)) return false; if (req.
 const validBlob = b => b && /^[0-9a-f]+$/.test(b.iv || '') && /^[0-9a-f]+$/.test(b.ct || '');
 
 route('GET', '/api/meta', (req, res) => { const i = state.inspector && state.users[state.inspector];
-  send(res, 200, { ca: { addr: ca.addr, pub: ca.pub, name: ca.name }, inspector: i ? { addr: i.addr, name: i.name, wrapPub: i.wrapPub } : null, inspectorExists: !!state.inspector, requiresTicket: PROD, validators: ch.VALIDATORS, height: db.chain.length, nextLand: state.nextLand }); });
+  send(res, 200, { ca: { addr: ca.addr, pub: ca.pub, name: ca.name }, inspector: i ? { addr: i.addr, name: i.name, wrapPub: i.wrapPub } : null, inspectorExists: !!state.inspector, temporaryDemo, requiresTicket: PROD && !temporaryDemo, validators: ch.VALIDATORS, height: db.chain.length, nextLand: state.nextLand }); });
 
 route('POST', '/api/register', (req, res) => {
   if (!au.rateLimit('reg:' + ip(req), 10, 60000)) return fail(res, 'too many attempts', 429);
@@ -94,7 +96,7 @@ route('POST', '/api/register', (req, res) => {
   try { ids = enrollment.tags(identityKey,req.body.identity); }
   catch(e) { return fail(res,e.message); }
   const person = {...req.body.identity,name:tx.payload.name,role:tx.payload.role};
-  if (PROD && !enrollment.valid(identityKey,person,req.body.ticket)) return fail(res,'Missing, expired or mismatched enrollment code',403);
+  if (PROD && !temporaryDemo && !enrollment.valid(identityKey,person,req.body.ticket)) return fail(res,'Missing, expired or mismatched enrollment code',403);
   if (Object.values(db.accounts).some(a=>a.ids && (a.ids.aad===ids.aad || a.ids.pan===ids.pan))) return fail(res,'Identity already enrolled');
   const t = cleanTx(tx), r = ch.commit(db.chain, state, [t]); if (!r.ok) return fail(res, r.error);
   const secret = crypto.randomBytes(20).toString('hex'), { salt, hash } = au.hashPassword(password);

@@ -1,3 +1,5 @@
+> The bundled render.yaml now targets a free temporary demo. For persistent hosting remove TEMPORARY_DEMO, use a paid plan, attach persistent storage and change DATA_DIR before deployment.
+
 # Render deployment and upgrade
 
 Use a private GitHub repository. Upload the extracted project contents with package.json at the root. Exclude all data, .env files, wallets and identity information. The supplied Blueprint requests a persistent disk, which may incur charges. Use one instance and HTTPS.
